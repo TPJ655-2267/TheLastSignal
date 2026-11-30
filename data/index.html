@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #1a1a1a;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #2a2a2a;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 400px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        h1 { color: #4CAF50; }
+        h3 { color: #00BCD4; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            color: white;
+        }
+        .btn-green { background: #4CAF50; }
+        .btn-red { background: #f44336; }
+        .btn-cyan { background: #00BCD4; color: black; }
+        .btn-off { background: #555; }
+        .btn-blue { background: #2196F3; }
+        .btn-yellow { background: #FFEB3B; color: black; }
+        input[type=range] { width: 100%; margin: 15px 0; }
+        
+        /* Telemetry Styles */
+        .telemetry {
+            font-family: monospace;
+            font-size: 16px;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #4CAF50;
+            text-align: left;
+        }
+        .val { color: #4CAF50; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Radio Console Dashboard</h1>
+    
+    <!-- LIVE TELEMETRY SECTION -->
+    <div class="card">
+        <h3>LIVE TELEMETRY</h3>
+        <div class="telemetry">
+            FREQ:    <span class="val" id="webFreq">--</span> MHz<br>
+            ENCODER: <span class="val" id="webEnc">--</span><br>
+            IR BEAM: <span class="val" id="webIR">--</span><br>
+            FSR:     <span class="val" id="webFSR">--</span> (Raw)<br>
+            HALL 1:  <span class="val" id="webH1">--</span><br>
+            HALL 2:  <span class="val" id="webH2">--</span><br>
+            HALL 3:  <span class="val" id="webH3">--</span><br>
+            HALL 4:  <span class="val" id="webH4">--</span><br>
+            STATUS:  <span class="val" id="webStatus">--</span>
+        </div>
+    </div>
+
+    <!-- SPEAKER CONTROLS -->
+    <div class="card">
+        <h3>Speaker (DFPlayer)</h3>
+        <button class="btn-green" onclick="fetch('/set?audio=play')">Play 0001.mp3</button>
+        <button class="btn-off" onclick="fetch('/set?audio=stop')">Stop</button>
+        <br><br>
+        Volume: <span id="volVal">20</span><br>
+        <input type="range" min="0" max="30" value="20" oninput="updateVolume(this.value)">
+    </div>
+
+    <!-- STABILITY LED CONTROLS -->
+    <div class="card">
+        <h3>Stability LEDs (MCP)</h3>
+        <button class="btn-green" onclick="fetch('/set?led=1on')">LED 1 ON</button>
+        <button class="btn-off" onclick="fetch('/set?led=1off')">LED 1 OFF</button><br>
+        <button class="btn-green" onclick="fetch('/set?led=2on')">LED 2 ON</button>
+        <button class="btn-off" onclick="fetch('/set?led=2off')">LED 2 OFF</button><br>
+        <button class="btn-green" onclick="fetch('/set?led=3on')">LED 3 ON</button>
+        <button class="btn-off" onclick="fetch('/set?led=3off')">LED 3 OFF</button><br>
+        <button class="btn-cyan" onclick="fetch('/set?led=auto')">AUTO (FSR Logic)</button>
+    </div>
+
+    <!-- RGB CONTROLS -->
+    <div class="card">
+        <h3>RGB Warning LED</h3>
+        <button class="btn-green" onclick="fetch('/set?rgb=green')">Green</button>
+        <button class="btn-red" onclick="fetch('/set?rgb=red')">Red</button>
+        <button class="btn-cyan" onclick="fetch('/set?rgb=cyan')">Cyan</button>
+        <button class="btn-off" onclick="fetch('/set?rgb=off')">Off</button>
+    </div>
+
+    <!-- SERVO CONTROL -->
+    <div class="card">
+        <h3>Cassette Door Servo</h3>
+        <input type="range" min="0" max="90" value="0" oninput="fetch('/set?servo='+this.value)">
+    </div>
+
+    <!-- VIBRATION CONTROL -->
+    <div class="card">
+        <h3>Vibration Motor</h3>
+        <button class="btn-green" onclick="fetch('/set?vib=on')">ON</button>
+        <button class="btn-off" onclick="fetch('/set?vib=off')">OFF</button>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // Function to update the volume display and send to ESP32
+        function updateVolume(val) {
+            document.getElementById('volVal').innerText = val;
+            fetch('/set?volume=' + val);
+        }
+
+        // Poll the ESP32 every 500ms for the latest sensor readings
+        setInterval(function() {
+            fetch('/status')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('webFreq').innerText = data.freq;
+                    document.getElementById('webEnc').innerText = data.enc;
+                    document.getElementById('webIR').innerText = data.ir;
+                    document.getElementById('webFSR').innerText = data.fsr;
+                    document.getElementById('webH1').innerText = data.h1;
+                    document.getElementById('webH2').innerText = data.h2;
+                    document.getElementById('webH3').innerText = data.h3;
+                    document.getElementById('webH4').innerText = data.h4;
+                    document.getElementById('webStatus').innerText = data.state;
+                })
+                .catch(error => console.error('Error fetching status:', error));
+        }, 500);
+    </script>
+
+</body>
+</html>
